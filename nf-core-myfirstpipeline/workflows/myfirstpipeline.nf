@@ -206,6 +206,23 @@ workflow MYFIRSTPIPELINE {
     )
     emit:multiqc_report = MULTIQC.out.report.map { _meta, report -> [report] }.toList() // channel: /path/to/multiqc_report.html
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
+
+    // Channels published by the myfirstpipeline.nf workflow (see the `output` block in main.nf)
+    fastqc_raw     = FASTQC_RAW.out.html.mix(FASTQC_RAW.out.zip)
+    readitandkeep  = READITANDKEEP.out.reads.mix(READITANDKEEP.out.results)
+    fastp          = FASTP.out.trimmed_reads.mix(FASTP.out.json, FASTP.out.html, FASTP.out.log, FASTP.out.reads_fail, FASTP.out.reads_merged)
+    fastqc_trimmed = FASTQC_TRIMMED.out.html.mix(FASTQC_TRIMMED.out.zip)
+    aligner_index  = ch_aligner_index
+    aligner_files  = ch_aligner_files
+    samtools       = BAM_SORT_STATS_SAMTOOLS.out.bam.mix(
+                     BAM_SORT_STATS_SAMTOOLS.out.index,
+                     BAM_SORT_STATS_SAMTOOLS.out.stats,
+                     BAM_SORT_STATS_SAMTOOLS.out.flagstat,
+                     BAM_SORT_STATS_SAMTOOLS.out.idxstats,
+                     SAMTOOLS_DEPTH.out.tsv
+                    )
+    coverageplot   = COVERAGEPLOT.out.pdf
+    multiqc        = MULTIQC.out.report.mix(MULTIQC.out.data, MULTIQC.out.plots)
 }
 
 /*
