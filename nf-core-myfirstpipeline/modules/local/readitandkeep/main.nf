@@ -12,8 +12,8 @@ process READITANDKEEP {
     path(reference)
 
     output:
-    tuple val(meta), path('*.fastq.gz')
-    path('*_scrubbed_results.txt')
+    tuple val(meta), path('*.fastq.gz') , emit: scrubbed_reads
+    path('*_scrubbed_results.txt')      , emit: scrubbed_results
     tuple val("${task.process}"), val('readitandkeep'), eval("readItAndKeep --version"), topic: versions, emit: versions_readitandkeep
 
     when:
