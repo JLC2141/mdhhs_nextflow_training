@@ -101,6 +101,15 @@ workflow MYFIRSTPIPELINE {
             false
         )
         ch_aligned_bam = BOWTIE2_ALIGN.out.bam
+        ch_aligner_files = BOWTIE2_ALIGN.out.bam
+            .mix(
+                BOWTIE2_ALIGN.out.sam,
+                BOWTIE2_ALIGN.out.cram,
+                BOWTIE2_ALIGN.out.csi,
+                BOWTIE2_ALIGN.out.crai,
+                BOWTIE2_ALIGN.out.log,
+                BOWTIE2_ALIGN.out.fastq
+        )
     } else {
         //
         // MODULE: Run BWAMEM2 to index reference genome
@@ -120,6 +129,13 @@ workflow MYFIRSTPIPELINE {
             false
         )
         ch_aligned_bam = BWAMEM2_MEM.out.bam
+        ch_aligner_files = BWAMEM2_MEM.out.bam
+            .mix(
+                BWAMEM2_MEM.out.sam,
+                BWAMEM2_MEM.out.cram,
+                BWAMEM2_MEM.out.csi,
+                BWAMEM2_MEM.out.crai
+        )
     }
 
     //
@@ -209,10 +225,10 @@ workflow MYFIRSTPIPELINE {
 
     // Channels published by the myfirstpipeline.nf workflow (see the `output` block in main.nf)
     fastqc_raw     = FASTQC_RAW.out.html.mix(FASTQC_RAW.out.zip)
-    readitandkeep  = READITANDKEEP.out.reads.mix(READITANDKEEP.out.results)
+    readitandkeep  = READITANDKEEP.out.scrubbed_reads.mix(READITANDKEEP.out.scrubbed_results)
     fastp          = FASTP.out.trimmed_reads.mix(FASTP.out.json, FASTP.out.html, FASTP.out.log, FASTP.out.reads_fail, FASTP.out.reads_merged)
     fastqc_trimmed = FASTQC_TRIMMED.out.html.mix(FASTQC_TRIMMED.out.zip)
-    aligner_index  = ch_aligner_index
+    aligner_index  = ch_index
     aligner_files  = ch_aligner_files
     samtools       = BAM_SORT_STATS_SAMTOOLS.out.bam.mix(
                      BAM_SORT_STATS_SAMTOOLS.out.index,
@@ -222,8 +238,9 @@ workflow MYFIRSTPIPELINE {
                      SAMTOOLS_DEPTH.out.tsv
                     )
     coverageplot   = COVERAGEPLOT.out.pdf
-    multiqc        = MULTIQC.out.report.mix(MULTIQC.out.data, MULTIQC.out.plots)
+    multiqc        = MULTIQC.out.report.mix(MULTIQC.out.data, MULTIQC.out.plots)    
 }
+
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
