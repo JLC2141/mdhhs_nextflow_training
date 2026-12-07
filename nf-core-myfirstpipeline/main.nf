@@ -59,6 +59,15 @@ workflow NFCORE_MYFIRSTPIPELINE {
     )
     emit:
     multiqc_report = MYFIRSTPIPELINE.out.multiqc_report // channel: /path/to/multiqc_report.html
+    fastqc_raw     = MYFIRSTPIPELINE.out.fastqc_raw
+    readitandkeep  = MYFIRSTPIPELINE.out.readitandkeep
+    fastp          = MYFIRSTPIPELINE.out.fastp
+    fastqc_trimmed = MYFIRSTPIPELINE.out.fastqc_trimmed
+    aligner_index  = MYFIRSTPIPELINE.out.aligner_index
+    aligner_files  = MYFIRSTPIPELINE.out.aligner_files
+    samtools       = MYFIRSTPIPELINE.out.samtools
+    coverageplot   = MYFIRSTPIPELINE.out.coverageplot
+    multiqc        = MYFIRSTPIPELINE.out.multiqc
 }
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -101,7 +110,54 @@ workflow {
         params.monochrome_logs,
         NFCORE_MYFIRSTPIPELINE.out.multiqc_report
     )
+    
+    publish:
+    fastqc_raw     = NFCORE_MYFIRSTPIPELINE.out.fastqc_raw
+    readitandkeep  = NFCORE_MYFIRSTPIPELINE.out.readitandkeep
+    fastp          = NFCORE_MYFIRSTPIPELINE.out.fastp
+    fastqc_trimmed = NFCORE_MYFIRSTPIPELINE.out.fastqc_trimmed
+    aligner_index  = NFCORE_MYFIRSTPIPELINE.out.aligner_index
+    aligner_files  = NFCORE_MYFIRSTPIPELINE.out.aligner_files
+    samtools       = NFCORE_MYFIRSTPIPELINE.out.samtools
+    coverageplot   = NFCORE_MYFIRSTPIPELINE.out.coverageplot
+    multiqc        = NFCORE_MYFIRSTPIPELINE.out.multiqc
+    
 }
+    
+/*
+    WORKFLOW OUTPUTS
+    Replaces the publishDir rules previously defined in conf/modules.config.
+*/
+output {
+    fastqc_raw {
+        path 'fastqc_raw'
+    }
+    readitandkeep {
+        path 'readitandkeep'
+    }
+    fastp {
+        path 'fastp'
+    }
+    fastqc_trimmed {
+        path 'fastqc_trimmed'
+    }
+    aligner_index {
+        path params.bowtie2_aligner ? 'bowtie2' : 'bwamem2'
+    }
+    aligner_files {
+        path params.bowtie2_aligner ? 'bowtie2/bam_file' : 'bwamem2/bam_file'
+    }
+    samtools {
+        path 'samtools'
+    }
+    coverageplot {
+        path 'coverageplot'
+    }
+    multiqc {
+        path 'multiqc'
+    }
+}
+
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
