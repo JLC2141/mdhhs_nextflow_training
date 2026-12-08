@@ -597,7 +597,416 @@ To use public health pipelines that aren't refactored yet, your options are:
 
 # Challenge: Migrating to workflow outputs
 
-Stay tuned...
+Navigate to the GitHub repo for the nextflow tutorial, [here](https://github.com/JLC2141/mdhhs_nextflow_training/tree/tutorial_6_challenge).
+
+If you're relaunching your codespace, launch the `tutorial_6_challenge` branch to have all progress made prior in tutorial 6 so that you can jump directly into this challenge. 
+
+![Challenge branch](images/challenge_branch.png)
+
+At the end of tutorial 6, we learned about a new update in recent versions of Nextflow, aka [strict syntax](https://docs.seqera.io/nextflow/strict-syntax), and how that may affect your ability to run previously created nextflow pipelines. Again, nextflow was built on Groovy, a superset of Java, and the strict syntax places new restrictions on how you can build nextflow pipelines. The nice thing is that if you use (up-to-date versions of) the nf-core CLI to build your nextflow pipelines, it will abide by strict syntax principles.
+
+Along with the strict syxtax parser, nextflow is continuously updating in other ways, and we'll cover another one of those aspects in this final challenge. When we built this pipeline, we made use of the `publishDir` directive to organize our results directory. However, recent updates in nextflow are migrating to [workflow outputs](https://docs.seqera.io/nextflow/tutorials/workflow-outputs), and the `publishDir` directive will be phased out in future versions of nextflow.
+
+Let's migrate our workflow outputs. 
+
+### Remove any traces of publishDir
+
+<br>
+
+<details>
+<summary> Can you recall where our `publishDir` directive was placed? Reveal solution, here</summary>
+
+In the `modules.config` file:
+
+`launchDir/nf-core-myfirstpipeline/conf/module.config`
+
+</details>
+
+<br>
+
+
+Open the `modules.config` via the file explorer and remove any traces of `publishDir` and its associated contents:
+
+![publishDir before](images/publishdir_before.png)
+
+
+The `ext.args` lines can remain. Your `modules.config` file should now look as follows:
+
+
+![publishDir after](images/publishdir_after.png)
+
+Save the file
+
+```
+Ctrl + S
+```
+
+### Add all workflow outputs to emit: block in the workflow script
+
+Recall the channel inception we've encountered to pull results from a module > workflow or from a module > subworkflow > workflow via the `emit:` block? Well, we will continue that organization within our `workflows/myfirstpipeline.nf` file. 
+
+Open this file via the file explorer:
+
+![workflows before](images/workflows_before.png)
+
+And add the following within the `emit:` block:
+
+```
+// Channels published by the myfirstpipeline.nf workflow (see the `output` block in main.nf)
+fastqc_raw     = FASTQC_RAW.out.html.mix(FASTQC_RAW.out.zip)
+readitandkeep  = READITANDKEEP.out.scrubbed_reads.mix(READITANDKEEP.out.scrubbed_results)
+fastp          = FASTP.out.trimmed_reads.mix(FASTP.out.json, FASTP.out.html, FASTP.out.log, FASTP.out.reads_fail, FASTP.out.reads_merged)
+fastqc_trimmed = FASTQC_TRIMMED.out.html.mix(FASTQC_TRIMMED.out.zip)
+aligner_index  = ch_index
+aligner_files  = ch_aligner_files
+samtools       = BAM_SORT_STATS_SAMTOOLS.out.bam.mix(
+                 BAM_SORT_STATS_SAMTOOLS.out.index,
+                 BAM_SORT_STATS_SAMTOOLS.out.stats,
+                 BAM_SORT_STATS_SAMTOOLS.out.flagstat,
+                 BAM_SORT_STATS_SAMTOOLS.out.idxstats,
+                 SAMTOOLS_DEPTH.out.tsv
+                )
+coverageplot   = COVERAGEPLOT.out.pdf
+multiqc        = MULTIQC.out.report.mix(MULTIQC.out.data, MULTIQC.out.plots)
+```
+
+![workflows after](images/workflows_after.png)
+
+I would like to point out one main difference between how we originally set up our results directory via `publishDir` and how we've updated it here via the `emit:` block. Do you notice it?
+
+<br>
+
+<details>
+<summary> Reveal solution, here</summary>
+
+Every single result output from each module/subworkflow is explicitly stated. 
+
+</details>
+
+<br>
+
+Take the `FASTP` module, for example. In our previously established pipeline, `FASTP` within the `myfirstpipeline.nf` workflow looked as follows:
+
+![fastp workflow](images/fastp_workflow.png)
+
+And the `FASTP` module within `/conf/modules.config` looked as follows:
+
+![fastp config](images/fastp_config.png)
+
+So, the `FASTP` module outputs were not explicitly stated but still populated within our results directory in `launchDir/results/fastp` upon pipeline completion.
+
+Let's take a look at the `main.nf` process script file for the `FASTP` module again: 
+
+![fastp outputs](images/fastp_outputs.png)
+
+Here, 6 ouputs are declared, 3 non-optional (`json`, `html`, and `log`) and 3 optional (`trimmed_reads`, `reads_fail`, and `reads_merged`). Regardless of optional output, all potential outputs part of the `FASTP` module contained within the `output:` block are declared in the `emit:` block within our workflow script (`launchDir/nf-core-myfirstpipeline/workflows/myfirstpipeline.nf`):
+
+![fastp emit](images/fastp_emit.png)
+
+**Hint: it may be a good time to check the rest of your modules to make sure that all outputs are declared with the `emit:` option.**
+
+<br>
+
+I want to cover two additional aspects that you may notice within this code that you just added.
+
+1) The [`.mix`](https://docs.seqera.io/nextflow/reference/operator#mix) operator
+
+This operator collects channels and emits them as one output. This is purely for organizational purposes. You'll notice that a `.mix` operator was used to collect all workflow outputs on a per module (or per subworkflow basis). We could have declared one output per channel. Taking the `FASTP` module example:
+
+```
+fastp_trimmed_reads  = FASTP.out.trimmed_reads
+fastp_json           = FASTP.out.json
+fastp_html           = FASTP.out.html
+fastp_log            = FASTP.out.log
+fastp_reads_fail     = FASTP.out.reads_fail
+fastp_reads_merged   = FASTP.out.reads_merged
+
+Instead of: 
+
+fastp                = FASTP.out.trimmed_reads.mix(FASTP.out.json, FASTP.out.html, FASTP.out.log, FASTP.out.reads_fail, FASTP.out.reads_merged)
+```
+
+However, collecting all results into one channel will make the subsequent steps needed to complete workflow output migration much easier and tidier. 
+
+2) What is `aligner_index` and `aligner_files`!?
+
+
+### Define aligner_index and aligner_files for both alignment tools within the workflow script
+
+Recall that we placed a parameter within our pipeline to choose between `BOWTIE2` and `BWAMEM2` for our aligner. 
+
+Well, the following lines in the `emit:` block we just edited: 
+
+```
+aligner_index  = ch_index
+aligner_files  = ch_aligner_files
+```
+
+Account for the outputs from either of these modules. 
+
+Scroll up in the workflow script (`launchDir/nf-core-myfirstpipeline/workflows/myfirstpipeline.nf`) and locate the `if-else` statement for aligner-tool choice:
+
+![aligners before](images/aligners_before.png)
+
+The `ch_index` (blue arrows) was established in prior work during our pipeline build. The `main.nf` process scripts for both `BOWTIE2_BUILD`:
+
+![bowtie2 build output](images/bowtie2_build_output.png)
+
+And `BWAMEM2_INDEX`: 
+
+![bwamem index output](images/bwamem_index_output.png)
+
+only have 1 output, so the `ch_index` channel already captures all of the outputs from these modules. 
+
+<br >
+
+Now, for `BOWTIE2_ALIGN`and `BWAMEM2_MEM`, our previously established `ch_aligned_bam` file only captured the `BAM` file output. We need to capture all possible outputs from these modules. Add the following at the first green arrow (3 images, above) under `BOWTIE2_ALIGN`: 
+
+```
+ch_aligner_files = BOWTIE2_ALIGN.out.bam
+    .mix(
+        BOWTIE2_ALIGN.out.sam,
+        BOWTIE2_ALIGN.out.cram,
+        BOWTIE2_ALIGN.out.csi,
+        BOWTIE2_ALIGN.out.crai,
+        BOWTIE2_ALIGN.out.log,
+        BOWTIE2_ALIGN.out.fastq
+)
+```
+And add the following at the second green arrow (3 images, above) under `BWAMEM2_MEM`: 
+
+```
+ch_aligner_files = BWAMEM2_MEM.out.bam
+    .mix(
+        BWAMEM2_MEM.out.sam,
+        BWAMEM2_MEM.out.cram,
+        BWAMEM2_MEM.out.csi,
+        BWAMEM2_MEM.out.crai
+)
+```
+
+![aligners after](images/aligners_after.png)
+
+Notice how `ch_aligner_files` captures all outputs from `BOWTIE2_ALIGN`:
+
+![bowtie2 outputs](images/bowtie2_outputs.png)
+
+
+and `BWAMEM2_MEM`: 
+
+![bwamem2 outputs](images/bwamem2_outputs.png)
+
+> [!NOTE]
+> Output channel names post-processing for both BOWTIE2 and BWAMEM2 should be the same.  <br>
+> Only 1 of these tool is used during analysis, so similar channels names ensures and simplifies capturing outputs. <br>
+
+And these channels are finally renamed within the `emit:` block of the workflow script:
+
+![aligner outputs](images/aligner_outputs.png)
+
+Save the file
+
+```
+Ctrl + S
+```
+
+Think of the `emit:` block in this file as collecting all possible outputs and using the `.mix` operator helps organize all of these outputs into one unique channel on a module/subworkflow basis. Other channels are still useful within the workflow, like `ch_align_bam`, since they are required input into subsequent modules/subworkflows, but `ch_align_bam` is not needed in the `emit:` block. The `BAM` file is redundantly captured in the `aligner_files` channel part of the `emit:` block. 
+
+### Edit the "main" main.nf file 
+
+The last inception pull occurs here in the `main.nf` file.
+
+The nf-core template provided a `workflow NFCORE_MYFIRSTPIPELINE` declaration. We will keep this section, as it provides flexibility if we ever wanted to add another workflow to this pipeline within the `launchDir/nf-core-myfirstpipeline/workflows/` directory. But, this tutorial series does not cover the details of this. 
+
+However, maintaining this nf-core template organization does create one additional step for us. We have to add additional lines to the `emit:` block for our `MYFIRSTPIPELINE` workflow defined in `launchDir/nf-core-myfirstpipeline/workflows/myfirstpipeline.nf`.
+
+Open the `main.nf` file located in `launchDir/nf-core-myfirstpipeline/main.nf`. Within the `emit:` block for the `workflow NFCORE_MYFIRSTPIPELINE`:
+
+![main.nf before 1](images/main.nf_before_1.png)
+
+Add the following lines (green arrow):
+
+```
+fastqc_raw     = MYFIRSTPIPELINE.out.fastqc_raw
+readitandkeep  = MYFIRSTPIPELINE.out.readitandkeep
+fastp          = MYFIRSTPIPELINE.out.fastp
+fastqc_trimmed = MYFIRSTPIPELINE.out.fastqc_trimmed
+aligner_index  = MYFIRSTPIPELINE.out.aligner_index
+aligner_files  = MYFIRSTPIPELINE.out.aligner_files
+samtools       = MYFIRSTPIPELINE.out.samtools
+coverageplot   = MYFIRSTPIPELINE.out.coverageplot
+multiqc        = MYFIRSTPIPELINE.out.multiqc
+```
+
+Which, if you notice, are the channel names we just emitted from the `nf-core-myfirstpipeline/workflows/myfirstpipeline.nf` script. 
+
+![main.nf after 1](images/main.nf_after_1.png)
+
+Then, within the unnamed `workflow` block within the `launchDir/nf-core-myfirstpipeline/main.nf:
+
+![main.nf before 2](images/main.nf_before_2.png)
+
+Add the following lines (green arrow):
+
+```
+publish:
+fastqc_raw     = NFCORE_MYFIRSTPIPELINE.out.fastqc_raw
+readitandkeep  = NFCORE_MYFIRSTPIPELINE.out.readitandkeep
+fastp          = NFCORE_MYFIRSTPIPELINE.out.fastp
+fastqc_trimmed = NFCORE_MYFIRSTPIPELINE.out.fastqc_trimmed
+aligner_index  = NFCORE_MYFIRSTPIPELINE.out.aligner_index
+aligner_files  = NFCORE_MYFIRSTPIPELINE.out.aligner_files
+samtools       = NFCORE_MYFIRSTPIPELINE.out.samtools
+coverageplot   = NFCORE_MYFIRSTPIPELINE.out.coverageplot
+multiqc        = NFCORE_MYFIRSTPIPELINE.out.multiqc
+```
+
+![main.nf after 2](images/main.nf_after_2.png)
+
+The `publish:` block is one of the newest additions part of the workflow output migration. Think of this as the final capture of every channel part of your workflow.
+
+**The `publish:` block is only allowed in the unnamed `workflow` block in the `main.nf` file**  
+
+In addition, notice how the use of the `.mix` channel to organize all outputs part of a module/subworkflow now shows its utility. We would otherwise need to declare every single channel, separately, which would be tedious and make the code less readable.   
+
+The second newest addition part of the workflow output migration is the `output` block. Just under the `publish:` block:
+
+![output block before](images/output_block_before.png)
+
+Add the following lines:
+
+```
+/*
+    WORKFLOW OUTPUTS
+    Replaces the publishDir rules previously defined in conf/modules.config.
+*/
+output {
+    fastqc_raw {
+        path 'fastqc_raw'
+    }
+    readitandkeep {
+        path 'readitandkeep'
+    }
+    fastp {
+        path 'fastp'
+    }
+    fastqc_trimmed {
+        path 'fastqc_trimmed'
+    }
+    aligner_index {
+        path params.bowtie2_aligner ? 'bowtie2' : 'bwamem2'
+    }
+    aligner_files {
+        path params.bowtie2_aligner ? 'bowtie2/bam_file' : 'bwamem2/bam_file'
+    }
+    samtools {
+        path 'samtools'
+    }
+    coverageplot {
+        path 'coverageplot'
+    }
+    multiqc {
+        path 'multiqc'
+    }
+}
+```
+
+![output block after](images/output_block_after.png)
+
+The `output` block is defining the organization your results directory, named via the `--outdir` parameter (Recall that we used `--outdir results`). This `output` block replaces the previous way we organized our output directory via the `publishDir` directive. 
+
+> [!NOTE]
+> Each output assigned in the publish: section must be declared in the output block, and vice versa.
+
+Save the file
+
+```
+Ctrl + S
+```
+
+###  Run the pipeline
+
+From the `launchDir`, `/workspaces/mdhhs_nextflow_training/`, download the sample:
+
+```
+bash sample_download.sh
+```
+
+Create the `samplesheet.csv` file
+
+```
+python3 fastq_dir_to_samplesheet.py reads/ samplesheet.csv
+```
+
+Run the pipeline:
+
+```
+bash run_nextflow_analysis.sh
+```
+
+### Resolve issue 
+
+Noooooo! We encountered an error. 
+
+![error](images/error.png)
+
+It states: "...No such property: scrubbed_reads..."
+
+We can figure this out! Although the error is not particularly helpful, let's locate where we defined `scrubbed_reads`:
+
+![scrubbed reads emit](images/scrubbedreads_emit.png)
+
+That's right. It was within the `emit:` block of our `launchDir/nf-core-myfirstpipeline/workflows/myfirstpipeline.nf` script. Can you recall the hint that I mentioned earlier?
+
+<br>
+
+<details>
+<summary> Reveal solution, here</summary>
+
+**Hint: it may be a good time to check the rest of your modules to make sure that all outputs are declared with the `emit:` option.**
+
+Let's check the `main.nf` process script file for the `READITANDKEEP` module.
+
+</details>
+
+<br>
+
+Open the `main.nf` file for `READITANDKEEP` located in `launchDir/nf-core-myfirstpipeline/modules/local/readitandkeep/main.nf`
+
+![missing emit](images/missing_emit.png)
+
+Ahhh, there it is! The `output:` for the reads and results are both missing the `emit:` declarations. Edit your file so the outputs look as follows:
+
+```
+tuple val(meta), path('*.fastq.gz') , emit: scrubbed_reads
+path('*_scrubbed_results.txt')      , emit: scrubbed_results
+```
+
+![emit present](images/emit_present.png)
+
+We are now successfully emitting the outputs from the `READITANDKEEP` module, to the `myfirstpipeline.nf` workflow script.
+
+### Re-run pipeline 
+
+Return to the `launchDir`, `/workspaces/mdhhs_nextflow_training/`, on your terminal and run the pipeline:
+
+```
+bash run_nextflow_analysis.sh
+```
+
+Awesome! The pipeline succeeded and our `results/` directory is organized as expected:
+
+![pipeline complete](images/pipeline_complete.png)
+
+Great job! You have now successfully migrated workflow outputs with standards expected in newer (>= v25.10) versions of nextflow. At some point, `publishDir` will be phased out so it is best to keep up-to-date with best practices in the newest versions of nextflow. 
+
+The key takeaways for workflow output migration are:
+1) All outputs need to be declared for a module/subworkflow, preferably in a channel collecting all outputs via the `mix` operator, regardless of optional or non-optional
+2) Channels need to be emitted all the way to the "main" `main.nf` file (`launchDir/nf-core-myfirstpipeline/main.nf`) containing an unnamed `workflow` block 
+    - emit output flow: module > subworkflow > pipleline workflow > main.nf  
+3) Within the "main" `main.nf` file, both the `publish:` and `output` blocks work together to finalize results directory outputs and organization. 
+
+Congratulations on completing this tutorial series! I wish you continued success on your nextflowifying journey. 
 
 # Extra resources
 
