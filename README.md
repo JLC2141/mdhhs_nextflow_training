@@ -607,7 +607,13 @@ At the end of tutorial 6, we learned about a new update in recent versions of Ne
 
 Along with the strict syxtax parser, nextflow is continuously updating in other ways, and we'll cover another one of those aspects in this final challenge. When we built this pipeline, we made use of the `publishDir` directive to organize our results directory. However, recent updates in nextflow are migrating to [workflow outputs](https://docs.seqera.io/nextflow/tutorials/workflow-outputs), and the `publishDir` directive will be phased out in future versions of nextflow.
 
-Let's migrate our workflow outputs. 
+So for this challenege, let's migrate our workflow outputs!
+
+This will occur in 3 main steps:
+1) Delete any occurences of `publishDir` and its associated contents.
+2) Ensure `emit` originates from your module all the way to your main "main.nf" file where the unnamed `workflow` block resides.
+    - **For all outputs part of each module**
+3) Place the `publish:` and `output` blocks within the main "main.nf" file to finalize and organize output directory structure. 
 
 ### Remove any traces of publishDir
 
@@ -814,6 +820,8 @@ Think of the `emit:` block in this file as collecting all possible outputs and u
 
 ### Edit the "main" main.nf file 
 
+**Edit the NF_COREMYFIRSTPIPELINE workflow**
+
 The last inception pull occurs here in the `main.nf` file.
 
 The nf-core template provided a `workflow NFCORE_MYFIRSTPIPELINE` declaration. We will keep this section, as it provides flexibility if we ever wanted to add another workflow to this pipeline within the `launchDir/nf-core-myfirstpipeline/workflows/` directory. But, this tutorial series does not cover the details of this. 
@@ -842,6 +850,8 @@ Which, if you notice, are the channel names we just emitted from the `nf-core-my
 
 ![main.nf after 1](images/main.nf_after_1.png)
 
+**Edit the unnamed workflow**
+
 Then, within the unnamed `workflow` block within the `launchDir/nf-core-myfirstpipeline/main.nf:
 
 ![main.nf before 2](images/main.nf_before_2.png)
@@ -862,6 +872,9 @@ multiqc        = NFCORE_MYFIRSTPIPELINE.out.multiqc
 ```
 
 ![main.nf after 2](images/main.nf_after_2.png)
+
+> [!NOTE]
+> The publish block is contained within the curly bracket, as part of the unnamed workflow.
 
 The `publish:` block is one of the newest additions part of the workflow output migration. Think of this as the final capture of every channel part of your workflow.
 
@@ -912,6 +925,10 @@ output {
 ```
 
 ![output block after](images/output_block_after.png)
+
+> [!NOTE]
+> The output block is self-contained and declared after closure of of the unnamed workflow.
+
 
 The `output` block is defining the organization your results directory, named via the `--outdir` parameter (Recall that we used `--outdir results`). This `output` block replaces the previous way we organized our output directory via the `publishDir` directive. 
 
