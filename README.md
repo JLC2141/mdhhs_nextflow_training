@@ -4,7 +4,7 @@ This is nextflow tutorial series divided into 6 parts.
 
 Here is an overview of the pipeline we are going to build: 
 
-[Pipeline overview](images/pipeline_overview.png)
+![Pipeline overview](images/pipeline_overview.png)
 
 This simple pipeline starts with RAW FASTQ reads obtained from the SRA repository. Specifically, a [measles WGS sequencing sample](https://www.ncbi.nlm.nih.gov/sra?LinkName=biosample_sra&from_uid=61933769) obtained from a broader viral (non-SARS-CoV-2) surveillance effort at Wyoming PHL published under SRA project [PRJNA858824](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA858824)
 
@@ -35,11 +35,11 @@ Also in tutorial 6, we learn how to obtain a public health community pipeline an
 
 All of these tutorials are organized as branches and can be accessed by switching to a particular branch:
 
-[Branches](images/branches.png)
+![Branches](images/branches.png)
 
 From there, you can launch a GitHub [Codespace](https://github.com/features/codespaces), a cloud development environment that you can use to jump right into the tutorials:
 
-[Codespace](images/codespace.png)
+![Codespace](images/codespace.png)
 
 You're allocated a [free quota](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces#free-quota) of GitHub Codespace usage per month. I recommend deleting your codespace at the end of each tutorial. Launching a subsequent branch will contain all prior progress made in previous tutorials. 
 
