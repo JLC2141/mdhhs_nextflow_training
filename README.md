@@ -14,16 +14,29 @@ The pipeline then performs the following steps
     - What is the quality of our reads off the sequencer?
 2) Read trimming with [FASTP](https://github.com/opengene/fastp)
     - Removal of low quality reads and trimmming of low quality bases
-3) **Challenge task**: Read QC on trimmed FASTQ reads with [FASTQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)
+	- Learning objective: installing a pre-built module
+3) **Challenge task: adding a module alias**: Read QC on trimmed FASTQ reads with [FASTQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)
     - Does the quality of our reads improve post-trimming?
 4) Read scrubbing on raw FASTQ reads with [read-it-and-keep](https://github.com/GlobalPathogenAnalysisService/read-it-and-keep)
     - If you anticipated submitting these sequences to a database and wanted to ensure removal of human reads
-5) Read alignment with [bwa-mem2](https://github.com/bwa-mem2/bwa-mem2)
+	- Learning objective: installing a custom module
+5) **Challenge task: Exploring the priority of nextflow config files**:
+	- modules.config vs nextflow.config vs custom configs
+6) Read alignment with [bwa-mem2](https://github.com/bwa-mem2/bwa-mem2)
     - How well do our trimmed reads align to a reference genome?
-6) Read alignment stats with [SAMtools](https://github.com/samtools/samtools)
+	- Learning objective: installing a custom module and incorporating references
+7) **Challenge task: Adding a parameter for tool choice**:
+	- Read alignment via bwamem2 or bowtie2
+8) Read alignment stats with [SAMtools](https://github.com/samtools/samtools)
     - Also converts SAM to BAM if you were to proceed with variant calling
-7) Results report generation with [MultiQC](https://github.com/multiqc/multiqc)
+	- Learning objective: installing a subworkflow
+9) **Challenge task: Custom scripts with the bin directory**:
+	- Creating a genomic coverage plot from the alignment stats
+10) Results report generation with [MultiQC](https://github.com/multiqc/multiqc)
     - Aggregates results from our pipeline into a final report
+	- Learning objective: Summarizing results into a readable report
+11) **Challenge task: Migrating workflow outputs**:
+	- Moving from publishDir directives to workflow outputs for results directory organization
 
 <br>
 
