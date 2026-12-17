@@ -944,7 +944,7 @@ Ctrl + S
 
 ### Ensure nextflow.config contains outputDir and workflow.output.mode
 
-These should already be in your `nextflow.config` file but if they are not, then add the following lines (just after the `params { }` block) to your `launchDir/nf-core-myfirstpipeline/nextflow.config` file:
+Add the following lines, just after the `params { }` block, to your `nextflow.config` file (`launchDir/nf-core-myfirstpipeline/nextflow.config`):
 
 ```
 // Backwards compatibility for publishDir syntax
