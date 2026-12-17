@@ -607,13 +607,14 @@ At the end of tutorial 6, we learned about a new update in recent versions of Ne
 
 Along with the strict syxtax parser, nextflow is continuously updating in other ways, and we'll cover another one of those aspects in this final challenge. When we built this pipeline, we made use of the `publishDir` directive to organize our results directory. However, recent updates in nextflow are migrating to [workflow outputs](https://docs.seqera.io/nextflow/tutorials/workflow-outputs), and the `publishDir` directive will be phased out in future versions of nextflow.
 
-So for this challenege, let's migrate our workflow outputs!
+So for this challenge, let's migrate our workflow outputs!
 
-This will occur in 3 main steps:
+This will occur in 4 main steps:
 1) Delete any occurences of `publishDir` and its associated contents.
 2) Ensure `emit` originates from your module all the way to your main "main.nf" file where the unnamed `workflow` block resides.
     - **For all outputs part of each module**
-3) Place the `publish:` and `output` blocks within the main "main.nf" file to finalize and organize output directory structure. 
+3) Place the `publish:` and `output` blocks within the main "main.nf" file to finalize and organize output directory structure.
+4) Ensure that your `nextflow.config` file contains global settings for `outputDir` and `workflow.output.mode`
 
 ### Remove any traces of publishDir
 
@@ -934,6 +935,24 @@ The `output` block is defining the organization your results directory, named vi
 
 > [!NOTE]
 > Each output assigned in the publish: section must be declared in the output block, and vice versa.
+
+Save the file
+
+```
+Ctrl + S
+```
+
+### Ensure nextflow.config contains outputDir and workflow.output.mode
+
+These should already be in your `nextflow.config` file but if they are not, then add the following lines (just after the `params { }` block) to your `launchDir/nf-core-myfirstpipeline/nextflow.config` file:
+
+```
+// Backwards compatibility for publishDir syntax
+outputDir = params.outdir
+workflow.output.mode = params.publish_dir_mode
+```
+
+Where your `params.publish_dir_mode` is `copy`.
 
 Save the file
 
